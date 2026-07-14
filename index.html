@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-MO">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>澳門初中生戶外生態觀察鏡</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+TC:wght@400;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans TC', 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 針對戶外陽光下閱讀設計的高對比度與超大字體調整 */
+        .outdoor-text-large {
+            font-size: 1.25rem; /* 20px */
+            line-height: 1.8;
+        }
+        .outdoor-title-large {
+            font-size: 1.875rem; /* 30px */
+            font-weight: 900;
+        }
+        /* 模擬手機相機視窗比例 */
+        .camera-viewport {
+            aspect-ratio: 4 / 3;
+            position: relative;
+            overflow: hidden;
+        }
+        /* 載入動畫 */
+        .leaf-spin {
+            animation: spin 3s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-stone-100 text-stone-900 min-h-screen flex flex-col pb-12">
+
+    <!-- 頂部導航欄 / 標題 -->
+    <header class="bg-emerald-700 text-white shadow-lg sticky top-0 z-50 px-4 py-4">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <!-- 大自然葉子圖標 -->
+                <svg class="w-8 h-8 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707m12.728 12.728A9 9 0 1111.3 6C16 6 19 9 19 13a9 9 0 01-2.272 5.728z"></path>
+                </svg>
+                <h1 class="text-xl md:text-2xl font-black tracking-wider">澳門生態觀測鏡 🌿</h1>
+            </div>
+            <!-- 設定按鈕 (隱藏/顯示 API Key) -->
+            <button id="btn-toggle-config" class="bg-emerald-800 hover:bg-emerald-900 p-2 rounded-full transition-all">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto w-full px-4 pt-4 flex-grow flex flex-col gap-4">
+
+        <!-- API 密鑰配置區（預設隱藏，點擊齒輪展開） -->
+        <div id="config-panel" class="hidden bg-white p-4 rounded-2xl shadow-md border border-amber-200">
+            <h2 class="text-lg font-bold text-amber-800 mb-2 flex items-center gap-1">
+                🔑 生態辨識核心設定
+            </h2>
+            <p class="text-sm text-stone-600 mb-3">
+                系統已預先載入您提供的 Gemini 免費 API Key。學生亦可自行更新。
+            </p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">Gemini API Key：</label>
+                    <input type="password" id="api-key-input" class="w-full p-3 border border-stone-300 rounded-xl text-base focus:ring-2 focus:ring-emerald-500" placeholder="請輸入您的 API Key...">
+                </div>
+                <div class="flex gap-2">
+                    <button id="btn-save-key" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-semibold flex-1 hover:bg-emerald-700">儲存金鑰</button>
+                    <button id="btn-clear-key" class="bg-stone-200 text-stone-700 px-4 py-2 rounded-xl text-sm font-semibold hover:bg-stone-300">清空</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 核心操作區：鏡頭與相片上傳 -->
+        <div class="bg-white rounded-3xl overflow-hidden shadow-md border border-stone-200 flex flex-col">
+            
+            <!-- 視訊/相片預覽視窗 -->
+            <div class="camera-viewport bg-stone-900 flex items-center justify-center">
+                <!-- 1. 動態相機串流 -->
+                <video id="webcam-stream" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+                
+                <!-- 2. 照片預覽圖 -->
+                <img id="image-preview" class="w-full h-full object-contain hidden" alt="拍攝或上傳的生態照片">
+                
+                <!-- 3. 未啟動時的提示語 -->
+                <div id="camera-placeholder" class="text-center p-6 text-stone-400">
+                    <svg class="w-16 h-16 mx-auto mb-3 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <p class="text-lg font-semibold">點選下方按鈕開啟鏡頭</p>
+                    <p class="text-xs mt-1">或直接從手機相簿上傳動植物照片</p>
+                </div>
+
+                <!-- 鏡頭切換快捷按鈕 (僅在相機開啟時顯示) -->
+                <button id="btn-switch-camera" class="hidden absolute top-4 right-4 bg-black/60 text-white p-3 rounded-full hover:bg-black/80 transition-all">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H17m-.002-4h.002"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 戶外超大點擊按鈕組 -->
+            <div class="p-4 bg-stone-50 border-t border-stone-200 space-y-3">
+                
+                <!-- 第一排：相機主控 -->
+                <div class="flex gap-2">
+                    <!-- 開啟相機 -->
+                    <button id="btn-start-camera" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 px-4 rounded-2xl flex-1 flex flex-col items-center justify-center shadow-md active:scale-95 transition-all">
+                        <svg class="w-7 h-7 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                        <span class="text-base tracking-wide">打開鏡頭</span>
+                    </button>
+
+                    <!-- 拍照 -->
+                    <button id="btn-capture" disabled class="bg-amber-500 hover:bg-amber-600 disabled:bg-stone-300 disabled:text-stone-500 text-white font-bold py-4 px-4 rounded-2xl flex-1 flex flex-col items-center justify-center shadow-md active:scale-95 transition-all">
+                        <svg class="w-7 h-7 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                        </svg>
+                        <span class="text-base tracking-wide">按下拍照</span>
+                    </button>
+                </div>
+
+                <!-- 第二排：上傳本地相片 -->
+                <div class="relative">
+                    <input type="file" id="file-uploader" accept="image/*" class="hidden">
+                    <button id="btn-trigger-upload" class="w-full bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-95 transition-all text-base border border-stone-300">
+                        <svg class="w-6 h-6 text-stone-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        上傳手機相片 / 圖片
+                    </button>
+                </div>
+
+                <!-- 第三排：超大型 AI 辨識按鈕 -->
+                <button id="btn-identify" disabled class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 disabled:from-stone-300 disabled:to-stone-400 hover:from-emerald-700 hover:to-teal-700 text-white font-black py-5 rounded-2xl shadow-lg active:scale-95 transition-all text-xl tracking-widest flex items-center justify-center gap-2">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    開始辨識動植物🔍
+                </button>
+            </div>
+        </div>
+
+        <!-- 辨識中動畫提示 -->
+        <div id="loading-container" class="hidden bg-white p-8 rounded-3xl shadow-md border border-stone-200 text-center space-y-4">
+            <div class="flex justify-center">
+                <!-- 旋轉葉子 -->
+                <svg class="w-16 h-16 text-emerald-500 leaf-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707m12.728 12.728A9 9 0 1111.3 6C16 6 19 9 19 13a9 9 0 01-2.272 5.728z"></path>
+                </svg>
+            </div>
+            <p class="text-xl font-bold text-emerald-800">正在傳送相片至 AI 觀測鏡...</p>
+            <p class="text-stone-600 text-base">正在探索大自然的奧秘，請稍候約 5~10 秒</p>
+        </div>
+
+        <!-- 辨識結果顯示區 (專為初中生與戶外大字體設計) -->
+        <div id="result-container" class="hidden space-y-4">
+            
+            <!-- 成功辨識卡片 -->
+            <div class="bg-white rounded-3xl shadow-lg border-2 border-emerald-500 overflow-hidden">
+                <div class="bg-emerald-600 text-white px-5 py-4 flex justify-between items-center">
+                    <span class="text-lg font-bold tracking-wider">🔬 生態辨識報告書</span>
+                    <span class="bg-emerald-800 px-3 py-1 rounded-full text-xs font-semibold">Gemini 2.5 視覺驅動</span>
+                </div>
+                
+                <div class="p-6 space-y-6">
+                    <!-- 1. 動植物名稱 -->
+                    <div class="border-b border-stone-100 pb-4">
+                        <span class="text-stone-500 text-sm font-bold block mb-1">🌿 生物名稱</span>
+                        <div id="result-name" class="outdoor-title-large text-emerald-800 leading-tight"></div>
+                        <div id="result-latin" class="text-lg text-stone-500 italic font-semibold mt-1"></div>
+                    </div>
+
+                    <!-- 2. 基本特徵與分類 -->
+                    <div class="space-y-2">
+                        <span class="text-stone-500 text-sm font-bold block">📋 生態基本特徵</span>
+                        <div id="result-features" class="outdoor-text-large text-stone-800 space-y-2">
+                            <!-- JS 動態插入 -->
+                        </div>
+                    </div>
+
+                    <!-- 3. 澳門與華南地區常見度 -->
+                    <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200">
+                        <span class="text-amber-800 text-sm font-bold block mb-1 flex items-center gap-1">
+                            📍 澳門與華南分佈狀況
+                        </span>
+                        <p id="result-macau" class="outdoor-text-large text-stone-800 font-medium"></p>
+                    </div>
+
+                    <!-- 4. 生態保護小思考 -->
+                    <div class="bg-emerald-50 p-5 rounded-2xl border-2 border-dashed border-emerald-300">
+                        <span class="text-emerald-800 text-lg font-black block mb-2 flex items-center gap-2">
+                            💡 生態保護小思考
+                        </span>
+                        <p id="result-eco-think" class="outdoor-text-large text-emerald-900 font-semibold"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 返回頂部/重新辨識按鈕 -->
+            <button id="btn-reset" class="w-full bg-stone-800 hover:bg-stone-900 text-white font-bold py-4 rounded-2xl text-lg shadow-md transition-all active:scale-95">
+                🧹 清除結果，觀察下一個生物
+            </button>
+        </div>
+
+    </main>
+
+    <!-- 底部提示文字 -->
+    <footer class="max-w-md mx-auto w-full px-6 text-center text-xs text-stone-500 mt-8 space-y-1">
+        <p>請尊重生命，觀察時不要干擾、傷害或採摘野生動植物</p>
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. 初始化設定與 API 密鑰儲存
+        // ==========================================
+        
+        // 預填用戶在 prompt 中提供的 API Key。
+        // 基於安全性考慮，在 localStorage 存取，如果本網頁是第一次開啟，自動載入您給的 API Key
+        const DEFAULT_API_KEY = "AQ.Ab8RN6IoS7hnjIm2xmAiK_lWmuu07swWpIdQDRbafc48sERR2g";
+        
+        let geminiApiKey = localStorage.getItem('eco_gemini_api_key') || DEFAULT_API_KEY;
+        
+        // 初始化頁面輸入框數值
+        document.getElementById('api-key-input').value = geminiApiKey;
+
+        // 控制配置面板的折疊與顯示
+        const configPanel = document.getElementById('config-panel');
+        document.getElementById('btn-toggle-config').addEventListener('click', () => {
+            configPanel.classList.toggle('hidden');
+        });
+
+        // 儲存金鑰按鈕
+        document.getElementById('btn-save-key').addEventListener('click', () => {
+            const val = document.getElementById('api-key-input').value.trim();
+            if(val) {
+                geminiApiKey = val;
+                localStorage.setItem('eco_gemini_api_key', val);
+                alert('API Key 儲存成功！');
+                configPanel.classList.add('hidden');
+            } else {
+                alert('請輸入有效的 API Key');
+            }
+        });
+
+        // 清空金鑰按鈕
+        document.getElementById('btn-clear-key').addEventListener('click', () => {
+            document.getElementById('api-key-input').value = '';
+            geminiApiKey = '';
+            localStorage.removeItem('eco_gemini_api_key');
+            alert('API Key 已清空！');
+        });
+
+        // ==========================================
+        // 2. 相機操作與鏡頭適配 (Mobile Target)
+        // ==========================================
+        const video = document.getElementById('webcam-stream');
+        const imgPreview = document.getElementById('image-preview');
+        const placeholder = document.getElementById('camera-placeholder');
+        const btnStartCamera = document.getElementById('btn-start-camera');
+        const btnCapture = document.getElementById('btn-capture');
+        const btnSwitchCamera = document.getElementById('btn-switch-camera');
+        const btnTriggerUpload = document.getElementById('btn-trigger-upload');
+        const fileUploader = document.getElementById('file-uploader');
+        const btnIdentify = document.getElementById('btn-identify');
+
+        let localStream = null;
+        let currentFacingMode = 'environment'; // 預設使用手機後置鏡頭（看大自然）
+        let base64ImageToAnalyze = null; // 儲存準備上傳的 base64 影像資料
+
+        // 啟動相機
+        async function startCamera() {
+            if (localStream) {
+                stopCamera();
+            }
+            
+            const constraints = {
+                video: {
+                    facingMode: currentFacingMode,
+                    width: { ideal: 1280 },
+                    height: { ideal: 960 }
+                },
+                audio: false
+            };
+
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = localStream;
+                video.classList.remove('hidden');
+                imgPreview.classList.add('hidden');
+                placeholder.classList.add('hidden');
+                btnCapture.disabled = false;
+                btnSwitchCamera.classList.remove('hidden');
+                btnStartCamera.innerHTML = `
+                    <svg class="w-7 h-7 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    <span class="text-base tracking-wide">關閉鏡頭</span>
+                `;
+                btnStartCamera.classList.replace('bg-emerald-600', 'bg-stone-600');
+                btnStartCamera.classList.replace('hover:bg-emerald-700', 'hover:bg-stone-700');
+            } catch (err) {
+                console.error("無法存取相機: ", err);
+                alert("無法存取相機鏡頭！請確認是否已給予網頁相機權限，或者您可以點選下方按鈕直接上傳相簿相片。");
+            }
+        }
+
+        // 關閉相機
+        function stopCamera() {
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
+            }
+            video.classList.add('hidden');
+            btnCapture.disabled = true;
+            btnSwitchCamera.classList.add('hidden');
+            btnStartCamera.innerHTML = `
+                <svg class="w-7 h-7 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                </svg>
+                <span class="text-base tracking-wide">打開鏡頭</span>
+            `;
+            btnStartCamera.classList.replace('bg-stone-600', 'bg-emerald-600');
+            btnStartCamera.classList.replace('hover:bg-stone-700', 'hover:bg-emerald-700');
+        }
+
+        // 開關相機事件綁定
+        btnStartCamera.addEventListener('click', () => {
+            if (localStream) {
+                stopCamera();
+                placeholder.classList.remove('hidden');
+            } else {
+                startCamera();
+            }
+        });
+
+        // 切換前後鏡頭
+        btnSwitchCamera.addEventListener('click', () => {
+            currentFacingMode = (currentFacingMode === 'user') ? 'environment' : 'user';
+            startCamera();
+        });
+
+        // 拍照截圖邏輯
+        btnCapture.addEventListener('click', () => {
+            if (!localStream) return;
+
+            // 建立 canvas 擷取影像
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            
+            // 如果是前置鏡頭，水平鏡像翻轉，讓自拍更直觀
+            if (currentFacingMode === 'user') {
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+            }
+            
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // 轉換為 base64 格式
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            base64ImageToAnalyze = dataUrl.split(',')[1]; // 去除 header，只保留 pure base64
+            
+            // 預覽照片
+            imgPreview.src = dataUrl;
+            imgPreview.classList.remove('hidden');
+            video.classList.add('hidden');
+            
+            // 停止背景相機串流省電
+            stopCamera();
+            
+            // 啟用辨識按鈕
+            btnIdentify.disabled = false;
+        });
+
+        // ==========================================
+        // 3. 本地上傳相片邏輯
+        // ==========================================
+        btnTriggerUpload.addEventListener('click', () => {
+            fileUploader.click();
+        });
+
+        fileUploader.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // 關閉相機避免衝突
+            stopCamera();
+
+            const reader = new FileReader();
+            reader.onload = function (event) {
+                const dataUrl = event.target.result;
+                base64ImageToAnalyze = dataUrl.split(',')[1];
+                
+                // 預覽圖片
+                imgPreview.src = dataUrl;
+                imgPreview.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                
+                // 啟用辨識按鈕
+                btnIdentify.disabled = false;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // ==========================================
+        // 4. 調用 Gemini API 辨識動植物
+        // ==========================================
+        btnIdentify.addEventListener('click', async () => {
+            if (!base64ImageToAnalyze) {
+                alert('請先拍攝或上傳一張生物相片！');
+                return;
+            }
+
+            if (!geminiApiKey) {
+                alert('尚未填寫 API Key！請點擊右上角設定圖標填寫，即可使用功能。');
+                configPanel.classList.remove('hidden');
+                return;
+            }
+
+            // 顯示 Loading
+            const loadingContainer = document.getElementById('loading-container');
+            const resultContainer = document.getElementById('result-container');
+            loadingContainer.classList.remove('hidden');
+            resultContainer.classList.add('hidden');
+            btnIdentify.disabled = true;
+
+            // 滾動到 loading 區域方便學生在手機看
+            loadingContainer.scrollIntoView({ behavior: 'smooth' });
+
+            // 組合提示詞，指引 AI 生成符合澳門本地情境、字體大且簡單的格式化 JSON
+            const prompt = `你是一位專業且親切的生態學家。
+請分析這張照片中的生物（動物或植物）。請用繁體中文（口吻需適合澳門初中學生進行戶外生態研究時閱讀，字句簡單有力，避免過多學術艱深詞彙）進行回答。
+
+為了便於網頁解析，請精確以 JSON 格式回覆，不要包含 markdown 標籤或 \`\`\`json 的標示。
+JSON 結構必須為：
+{
+  "name": "生物的常用中文名稱 (例如：宮粉羊蹄甲)",
+  "latin": "拉丁學名 (例如：Bauhinia variegata)",
+  "features": [
+    "特徵1：用簡短的大白話描述外觀 (例如：葉子頂端分裂，像羊蹄的形狀。)",
+    "特徵2：花朵或果實或習性特色",
+    "特徵3：生活在什麼環境或季節變化"
+  ],
+  "macau_status": "描述該生物在澳門（例如：二龍喉公園、路環步行徑、黑沙等）或華南常見程度及分布情況 (50字以內)",
+  "eco_reflection": "【生態保護小思考】這是一個最重要欄位。請針對此生物，提出一個引導初中生去現場思考的生態保護問題或小啟示 (約80-120字。例如：宮粉羊蹄甲是澳門常見的行道樹，但如果城市中只種植單一樹種，會對鳥類或昆蟲多樣性帶來什麼影響呢？當我們走在步道時，該如何減少干擾牠們的家？)"
+}`;
+
+            try {
+                // 使用 gemini-3-flash-preview 模型進行多模態影像分析
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${geminiApiKey}`;
+                
+                const payload = {
+                    contents: [
+                        {
+                            role: "user",
+                            parts: [
+                                { text: prompt },
+                                {
+                                    inlineData: {
+                                        mimeType: "image/jpeg",
+                                        data: base64ImageToAnalyze
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    generationConfig: {
+                        responseMimeType: "application/json"
+                    }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API 請求失敗，狀態碼：${response.status}`);
+                }
+
+                const resultData = await response.json();
+                const candidate = resultData.candidates?.[0];
+                const rawText = candidate?.content?.parts?.[0]?.text;
+
+                if (!rawText) {
+                    throw new Error("未能從 Gemini API 取得有效回覆。");
+                }
+
+                // 解析 JSON 回應
+                let cleanJsonString = rawText.trim();
+                // 預防模型即使被要求不要加 ``` 依然加上了
+                if (cleanJsonString.startsWith("```")) {
+                    cleanJsonString = cleanJsonString.replace(/^```json\s*/i, '').replace(/```$/, '').trim();
+                }
+
+                const parsedResult = JSON.parse(cleanJsonString);
+
+                // 填入網頁元素中
+                document.getElementById('result-name').textContent = parsedResult.name || '未知生物';
+                document.getElementById('result-latin').textContent = parsedResult.latin || '';
+                
+                // 渲染特徵 (條列式大字體)
+                const featuresDiv = document.getElementById('result-features');
+                featuresDiv.innerHTML = '';
+                if (Array.isArray(parsedResult.features)) {
+                    parsedResult.features.forEach(feat => {
+                        const p = document.createElement('p');
+                        p.className = 'border-l-4 border-emerald-500 pl-3 py-1 bg-stone-50 rounded-r-lg font-medium';
+                        p.textContent = feat;
+                        featuresDiv.appendChild(p);
+                    });
+                } else {
+                    featuresDiv.innerHTML = `<p class="font-medium">${parsedResult.features || '未提供特徵說明。'}</p>`;
+                }
+
+                document.getElementById('result-macau').textContent = parsedResult.macau_status || '暫無本澳分布資料。';
+                document.getElementById('result-eco-think').textContent = parsedResult.eco_reflection || '一起愛護我們身邊的綠色生命吧！';
+
+                // 隱藏 Loading，展示結果
+                loadingContainer.classList.add('hidden');
+                resultContainer.classList.remove('hidden');
+                resultContainer.scrollIntoView({ behavior: 'smooth' });
+
+            } catch (err) {
+                console.error(err);
+                alert(`辨識出錯了：${err.message}\n請確認您的網路連線或 API Key 是否正確。`);
+                loadingContainer.classList.add('hidden');
+                btnIdentify.disabled = false;
+            }
+        });
+
+        // ==========================================
+        // 5. 重置按鈕邏輯
+        // ==========================================
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            // 清空照片預覽
+            base64ImageToAnalyze = null;
+            imgPreview.src = '';
+            imgPreview.classList.add('hidden');
+            
+            // 回復提示畫面
+            placeholder.classList.remove('hidden');
+            
+            // 隱藏結果
+            document.getElementById('result-container').classList.add('hidden');
+            btnIdentify.disabled = true;
+
+            // 自動滾動回頂端，方便進行下一次拍攝
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+    </script>
+</body>
+</html>
